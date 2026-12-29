@@ -1,38 +1,163 @@
+# Niche Thrift Store — System Architecture
 
-# Application Architecture
+## 1. Overview
 
-## Overview
+Niche Thrift Store is a server-rendered e-commerce application built with Python, Flask and SQLite. It is deployed on AWS Lightsail and uses Amazon S3 for product image storage.
 
-Niche Thrift Store is a server-rendered web application built with Flask and SQLite.
+The platform supports public product browsing, product availability, administrator-managed inventory, customer orders and reservations.
 
-## Main components
+The application has supported over 200 successful sales.
 
-- `app/__init__.py` — creates and configures the Flask application.
-- `app/db.py` — manages SQLite connections and database initialisation.
-- `app/schema.sql` — defines the database tables and constraints.
-- `app/health.py` — provides the application health endpoint.
-- `app/shop/` — contains public shop routes.
-- `app/templates/` — contains HTML templates rendered by Flask.
-- `app/static/css/` — contains the website stylesheet.
-- `tests/` — contains automated application and database tests.
+## 2. Production Architecture
 
-## Request flow
+The production environment runs on an Ubuntu server hosted by Amazon Lightsail.
 
-1. A browser sends an HTTP request to Flask.
-2. Flask routes the request to the appropriate view.
-3. The view may read or update data through the database module.
-4. Flask returns an HTML page or a JSON health response.
+| Component | Responsibility |
+|---|---|
+| AWS Lightsail | Hosts the production application and database |
+| Ubuntu Linux | Operating system and server environment |
+| Nginx | Handles incoming web traffic and acts as a reverse proxy |
+| Gunicorn | Runs the Flask application as the WSGI application server |
+| Flask | Handles application routes, business logic and requests |
+| SQLite | Stores products, orders, order items and administrator records |
+| Amazon S3 | Stores product images |
+| DuckDNS | Resolves the application hostname to the server's public IP |
+| Let's Encrypt | Provides TLS certificates for HTTPS |
 
-## Database
+## 3. Production Request Flow
 
-SQLite stores product, order, order-item, and administrator records.
+1. A customer accesses the application through its DuckDNS hostname.
+2. DNS resolves the hostname to the Lightsail static public IPv4 address.
+3. The browser establishes an HTTPS connection with the server.
+4. Nginx receives the incoming request.
+5. Nginx forwards the request to Gunicorn through the local interface at `127.0.0.1:8000`.
+6. Gunicorn passes the request to the Flask application.
+7. Flask processes the request and interacts with SQLite when database operations are required.
+8. Flask returns the appropriate response through Gunicorn and Nginx to the customer.
 
-Foreign-key enforcement is enabled on database connections. The health endpoint checks that the database is available and that the expected schema exists.
+Product images are stored separately in Amazon S3 and referenced by the application.
 
-## Initial scope
+## 4. Application Structure
 
-The initial milestone provides the application skeleton, homepage, database initialisation, and health check.
+| Component | Responsibility |
+|---|---|
+| `app/__init__.py` | Creates and configures the Flask application |
+| `app/db.py` | Manages SQLite connections and database operations |
+| `app/schema.sql` | Defines database tables and constraints |
+| `app/health.py` | Provides the application health endpoint |
+| `app/shop/` | Contains public shop functionality |
+| `app/admin/` | Contains administrator functionality |
+| `app/templates/` | Contains server-rendered HTML templates |
+| `app/static/` | Contains static application assets |
+| `tests/` | Contains automated application and database tests |
 
-Future milestones will introduce the product catalogue, product details, session-based cart, order requests, and owner-only administration.
+## 5. Data Storage
 
-Online payment processing is excluded from the initial MVP.
+### SQLite
+
+SQLite is hosted on the Lightsail instance and stores:
+
+- Products and inventory information.
+- Product image references.
+- Customer orders.
+- Order items.
+- Administrator accounts.
+
+Foreign-key enforcement is enabled on database connections.
+
+### Amazon S3
+
+Amazon S3 stores product image objects independently of the application server.
+
+The application maintains image references and uses the corresponding S3 URLs when displaying product images.
+
+This separates product media storage from the compute environment.
+
+## 6. Production Service Management
+
+The production application runs through Gunicorn, managed by systemd.
+
+- Gunicorn runs with one worker and two threads.
+- The application listens on `127.0.0.1:8000`.
+- Nginx acts as the public-facing reverse proxy.
+- systemd manages the application service lifecycle.
+- HTTPS is provided through Nginx and Let's Encrypt certificates.
+
+The production application currently runs directly on the Lightsail host rather than inside a Docker container.
+
+## 7. Local Containerisation Environment
+
+Docker is used locally for development and testing.
+
+The local container environment includes:
+
+- A custom image based on Python Alpine.
+- Gunicorn as the application server inside the container.
+- A dedicated non-root application user.
+- Docker Compose for service management.
+- Bind-mounted application data for persistence.
+- Environment-based application configuration.
+- Dropped Linux capabilities.
+- `no-new-privileges` security configuration.
+- Docker health checks and a restart policy.
+
+The local Docker environment is separate from the live AWS production deployment.
+
+Production has not been migrated to Docker.
+
+## 8. Security Architecture
+
+### Application security
+
+- Administrator authentication.
+- Werkzeug password hashing.
+- Authentication checks on protected administrative routes.
+- CSRF protection for form submissions.
+- Parameterised SQL queries.
+- Secure session-cookie attributes.
+- Validation of uploaded product images.
+- Maximum upload-size restrictions.
+
+### Infrastructure and transport security
+
+- SSH-based remote administration.
+- Firewall rules controlling inbound access.
+- HTTPS using Let's Encrypt certificates.
+- HTTP-to-HTTPS redirection.
+- Nginx reverse proxy configuration.
+
+### Container security
+
+- Non-root application execution.
+- Dropped Linux capabilities.
+- `no-new-privileges`.
+- Exclusion of sensitive files from Docker build contexts.
+- Docker Scout image vulnerability assessment.
+
+## 9. Operational Reliability
+
+The production application uses systemd to manage the Gunicorn service.
+
+The application also has a health endpoint for checking application and database availability.
+
+Operational considerations include:
+
+- Database backup and recovery.
+- Persistent application data.
+- Service availability.
+- Application logs.
+- TLS certificate renewal.
+- Container health monitoring in the local development environment.
+
+Docker health checks are used locally and do not currently monitor the production host deployment.
+
+## 10. Architecture Boundary
+
+The project has two distinct execution environments:
+
+| Environment | Deployment model |
+|---|---|
+| AWS production | Lightsail, Ubuntu, Nginx, Gunicorn and systemd |
+| Local development | Docker and Docker Compose |
+
+The production architecture described here reflects the deployed system. Docker is documented as a local development and testing capability, not as an existing production deployment.
