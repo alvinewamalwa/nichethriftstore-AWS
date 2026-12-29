@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -9,7 +9,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN useradd --uid 1000 --create-home appuser \
+RUN adduser -D -u 1000 appuser \
     && mkdir -p /app/instance \
     && chown -R appuser:appuser /app
 

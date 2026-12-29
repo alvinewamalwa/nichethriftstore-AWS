@@ -49,27 +49,38 @@ The platform has supported over 200 successful sales.
 
 ## Containerisation with Docker
 
-I containerised the application locally to establish a reproducible runtime environment and understand application packaging and deployment workflows.
+I containerised the application locally using Docker to establish a lightweight, reproducible runtime environment and gain practical experience with container security and deployment workflows.
 
-- Created a Dockerfile using Python slim as the base image.
-- Installed application dependencies during image construction.
+- Built a custom Docker image using Python 3.15 Alpine.
+- Installed only the application's direct runtime dependencies in the production image.
 - Configured Gunicorn as the container's application server.
-- Created a non-root application user to run the container.
+- Created a dedicated non-root application user.
 - Used Docker Compose to manage the application service.
-- Configured port mapping to access the application locally.
-- Mounted persistent application data into the container.
+- Configured port mapping and persistent bind-mounted application data.
 - Used `.dockerignore` to exclude unnecessary files, databases, secrets and development artifacts from the build context.
-- Used environment variables to supply application configuration.
+- Supplied application configuration through environment variables.
+- Dropped unnecessary Linux capabilities and enabled `no-new-privileges`.
+- Configured a Docker health check to monitor application availability.
+- Used a restart policy to improve container recovery after process or container failure.
 
-### Container Testing
+### Container Testing and Validation
 
-- Ran the application locally through Docker Compose.
-- Verified application availability through its health endpoint.
-- Tested administrator authentication and product browsing.
-- Executed the automated test suite in an isolated temporary Docker container.
-- Achieved **58 passing automated tests**.
+- Built and ran the application locally using Docker Compose.
+- Verified application availability through HTTP responses and the health endpoint.
+- Tested administrator authentication and dashboard access.
+- Executed the automated test suite in an isolated Docker container.
+- Achieved **58 passing automated tests** on the final Alpine-based image.
+- Verified non-root execution, container health and persistent application data.
 
-The production application currently runs on AWS Lightsail using Gunicorn and Nginx. Docker is used for local containerisation and testing.
+### Image Security Assessment
+
+- Used Docker Scout to inspect the container image for known vulnerabilities.
+- Compared Debian slim and Alpine base-image vulnerability findings.
+- Adopted Alpine after compatibility testing and regression validation.
+- Final scan reported **zero critical vulnerabilities**, one high, two medium and one low finding.
+- Identified outstanding package findings for further investigation and monitoring.
+
+The production application currently runs on AWS Lightsail using Gunicorn and Nginx directly on the host. Docker is currently used for local containerisation and testing; the production deployment has not been migrated to containers.
 
 ## Networking and Web Infrastructure
 
