@@ -1,4 +1,3 @@
-
 """Niche Thrift Store - application factory."""
 
 import os
@@ -20,6 +19,9 @@ def create_app(test_config=None):
         DATABASE=os.path.join(
             app.instance_path,
             "nichethriftstore.sqlite",
+        ),
+        PRODUCT_IMAGE_BASE_URL=os.environ.get(
+            "PRODUCT_IMAGE_BASE_URL"
         ),
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(

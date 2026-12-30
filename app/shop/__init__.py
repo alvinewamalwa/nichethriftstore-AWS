@@ -42,6 +42,11 @@ def attach_product_images(product):
 
     images = []
 
+    image_base_url = (
+        current_app.config.get("PRODUCT_IMAGE_BASE_URL")
+        or S3_PUBLIC_BASE_URL
+    ).rstrip("/")
+
     for row in rows:
         key = row["storage_key"]
 
@@ -51,7 +56,7 @@ def attach_product_images(product):
                 filename=key.removeprefix("local:")
             )
         else:
-            image_url = f"{S3_PUBLIC_BASE_URL}/{key.lstrip('/')}"
+            image_url = f"{image_base_url}/{key.lstrip('/')}"
 
         images.append({"id": row["id"], "url": image_url})
 
